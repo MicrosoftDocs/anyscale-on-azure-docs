@@ -1,10 +1,10 @@
 ---
 title: "Quickstart: Deploy Anyscale on Azure"
-description: Deploy your first Anyscale cloud on Azure Kubernetes Service using the Azure CLI and the Envoy Gateway controller. Configure your subscription, create an AKS cluster, and register through the Azure portal.
+description: Deploy your first Anyscale cloud on Azure Kubernetes Service (AKS) by using the Azure CLI and the Azure portal. Create an AKS cluster, register it as an Anyscale cloud, and choose the bundled Traefik ingress controller or your own controller.
 author: kaysieyu
 ms.author: kaysieyu
 ms.reviewer: mbender
-ms.date: 10/21/2026
+ms.date: 11/17/2026
 ms.service: azure-kubernetes-service
 ms.topic: quickstart
 ms.custom: references_regions
@@ -12,7 +12,7 @@ ms.custom: references_regions
 
 # Quickstart: Deploy Anyscale on Azure
 
-This quickstart walks you through deploying Anyscale on an existing Azure Kubernetes Service (AKS) cluster using the Envoy Gateway controller. By the end, you have a registered Anyscale cloud and are ready to run Ray workloads.
+This quickstart walks you through deploying Anyscale on an existing Azure Kubernetes Service (AKS) cluster. The portal can install a bundled Traefik ingress controller for you, or you can use your own controller, such as Envoy Gateway. By the end, you have a registered Anyscale cloud and are ready to run Ray workloads.
 
 > [!TIP]
 > To provision a complete environment with Terraform instead of following the manual steps in this quickstart, use a validated Anyscale on Azure Terraform example. A single `terraform apply` creates the AKS cluster, installs the gateway, and registers the cluster as an Anyscale cloud:
@@ -220,6 +220,13 @@ Select **Create**. In the **Create Anyscale Operator** pane, complete the follow
 
    Select **Next**.
 
+1. On the **Networking** tab, under **Install ingress controller**, choose how Anyscale reaches workspaces, jobs, and services:
+
+   - **Install the bundled Traefik ingress controller (quick start)** (default): The operator installs Traefik and creates a public load balancer for it. Anyscale publishes DNS for each endpoint. You don't need to do any extra setup after the deployment.
+   - **Use my own ingress or Gateway API controller**: You install and configure the controller yourself after the deployment. To use Envoy Gateway, follow [Install the Envoy Gateway controller](#install-the-envoy-gateway-controller).
+
+   Select **Next**.
+
 1. On the **Support plan** tab, review the support tier for your Anyscale cloud. This value is fixed and can't be changed. For details, see [Support model](support-model.md). Select **Next**.
 
 1. On the **Tags** tab, optionally add name/value pairs to categorize resources for billing and cost management. Select **Next**.
@@ -239,26 +246,7 @@ For the full list of Anyscale platform roles and the resource-provider actions t
 > [!NOTE]
 > Skipping this step can cause workspace, job, or service creation to fail with a `404` error. Azure Resource Manager returns 404 instead of 403 when the caller doesn't have `read` permission on the parent Anyscale cloud resource.
 
-## Install the Envoy Gateway controller
-
-> [!IMPORTANT]
-> Anyscale on Azure requires an ingress or gateway controller in your AKS cluster. Anyscale uses the controller to reach the Ray head node for the dashboard, terminal, Jupyter, VS Code, and Anyscale Services requests. This quickstart installs the Envoy Gateway controller. Without a controller, workspace creation fails with a connectivity timeout. For details, see [Ingress or gateway controller requirement](networking.md#ingress-or-gateway-controller-requirement).
-
-The Gateway configuration references two TLS certificate secrets that Anyscale provisions automatically, but at different times:
-
-- `anyscale-<cloud-resource-id>-certificate` covers head node access and exists after operator installation.
-- `anyscale-svc-<cloud-resource-id>-certificate` covers service access and doesn't exist until your first Anyscale service runs.
-
-Both secret names include your Cloud Resource ID. The following table shows where to find the identifiers this section uses:
-
-| Identifier | Format | Where to find it | Used for |
-|---|---|---|---|
-| **Cloud ID** | `cld_*` | `anyscale cloud list` or the Anyscale console | `anyscale cloud verify --id` |
-| **Cloud Resource ID** | `cldrsrc_*` | Anyscale console, cloud settings page | TLS cert secret names in `gateway.yaml` |
-
-Throughout this section, replace underscores in the Cloud Resource ID with hyphens: `cldrsrc-<id>`.
-
-### Get AKS credentials
+## Get AKS credentials
 
 Run the following command to configure your local `kubectl` to connect to the AKS cluster. Replace the placeholders with your resource group and cluster name:
 
@@ -276,6 +264,27 @@ kubectl get pods -n anyscale-operator
 ```
 
 The operator pod should show a status of `Running`.
+
+## Install the Envoy Gateway controller
+
+If you selected **Install the bundled Traefik ingress controller (quick start)** on the **Networking** tab, skip this section and go to [Verify the deployment](#verify-the-deployment).
+
+> [!IMPORTANT]
+> Anyscale on Azure requires an ingress or gateway controller in your AKS cluster. Anyscale uses the controller to reach the Ray head node for the dashboard, terminal, Jupyter, VS Code, and Anyscale Services requests. This section installs Envoy Gateway as your own controller. Without a controller, workspace creation fails with a connectivity timeout. For details, see [Ingress or gateway controller requirement](networking.md#ingress-or-gateway-controller-requirement).
+
+The Gateway configuration references two TLS certificate secrets that Anyscale provisions automatically, but at different times:
+
+- `anyscale-<cloud-resource-id>-certificate` covers head node access and exists after operator installation.
+- `anyscale-svc-<cloud-resource-id>-certificate` covers service access and doesn't exist until your first Anyscale service runs.
+
+Both secret names include your Cloud Resource ID. The following table shows where to find the identifiers this section uses:
+
+| Identifier | Format | Where to find it | Used for |
+|---|---|---|---|
+| **Cloud ID** | `cld_*` | `anyscale cloud list` or the Anyscale console | `anyscale cloud verify --id` |
+| **Cloud Resource ID** | `cldrsrc_*` | Anyscale console, cloud settings page | TLS cert secret names in `gateway.yaml` |
+
+Throughout this section, replace underscores in the Cloud Resource ID with hyphens: `cldrsrc-<id>`.
 
 ### Install Envoy Gateway
 
@@ -415,7 +424,7 @@ Anyscale on Azure installs the operator as an AKS extension, not a standalone He
 
 ## Verify the deployment
 
-After the controller is up and running, verify that your Anyscale cloud is healthy and can communicate with the operator.
+After the deployment finishes and your ingress or gateway controller is running, verify that your Anyscale cloud is healthy and can communicate with the operator.
 
 1. Set the Anyscale console URL and sign in:
 

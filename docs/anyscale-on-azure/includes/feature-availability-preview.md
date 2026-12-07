@@ -3,7 +3,7 @@ author: kaysieyu
 ms.author: kaysieyu
 ms.service: azure-kubernetes-service
 ms.topic: include
-ms.date: 10/28/2026
+ms.date: 11/18/2026
 ---
 
 - [Anyscale scheduler](https://docs.anyscale.com/scheduler)
@@ -24,3 +24,4 @@ ms.date: 10/28/2026
 - [uv dependency management](https://docs.anyscale.com/dependency-management/uv)
 - [Workload dashboards](https://docs.anyscale.com/monitoring/workload-debugging)
 - [YuniKorn integration](https://docs.anyscale.com/clouds/kubernetes/yunikorn)
+- [Zone co-location on Kubernetes](https://docs.anyscale.com/clouds/kubernetes/scheduling#zone-colocation)
