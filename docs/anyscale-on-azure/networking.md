@@ -4,7 +4,7 @@ description: Understand the network traffic flows, required egress domains, and 
 author: kaysieyu
 ms.author: kaysieyu
 ms.reviewer: mbender
-ms.date: 10/28/2026
+ms.date: 11/18/2026
 ms.service: azure-kubernetes-service
 ms.topic: concept-article
 ms.custom: references_regions
@@ -67,12 +67,15 @@ The ingress controller terminates TLS and forwards traffic to port 80 of the hea
 
 ## Ingress or gateway controller requirement
 
-Anyscale on Azure requires an ingress controller or a Gateway API controller in your AKS cluster. Anyscale uses the controller to reach the Ray head node for the dashboard, terminal, Jupyter, VS Code, and Anyscale Services requests. The Anyscale operator creates the routing resources that point at the controller, but it doesn't install a controller. You install and maintain the controller yourself.
+Anyscale on Azure requires an ingress controller or a Gateway API controller in your AKS cluster. Anyscale uses the controller to reach the Ray head node for the dashboard, terminal, Jupyter, VS Code, and Anyscale Services requests. The Anyscale operator creates the routing resources that point at the controller. If you choose the bundled Traefik ingress controller when you create the Anyscale operator in the Azure portal, the operator installs Traefik for you. Otherwise, you install and maintain the controller yourself.
 
 Install one of the following controllers before you create a workspace, job, or service:
 
-- An ingress controller, such as ingress-nginx, that the operator configures through an Ingress resource. The operator uses ingress routing by default.
-- A Gateway API controller, such as Envoy Gateway, that the operator configures through a Gateway resource. To use gateway routing, set `networking.gateway.enabled=true` on the operator. The [Quickstart](quickstart-azure-cli.md) uses Envoy Gateway.
+- An ingress controller, such as the bundled Traefik ingress controller, that the operator configures through an Ingress resource. The operator uses ingress routing by default.
+- A Gateway API controller, such as Envoy Gateway, that the operator configures through a Gateway resource. To use gateway routing, set `networking.gateway.enabled=true` on the operator. To install Envoy Gateway, see [Install the Envoy Gateway controller](quickstart-azure-cli.md#install-the-envoy-gateway-controller).
+
+> [!CAUTION]
+> Don't use ingress-nginx. The Kubernetes project retired ingress-nginx in March 2026, and it no longer receives releases or security fixes. For details, see the [Kubernetes announcement](https://kubernetes.io/blog/2025/11/11/ingress-nginx-retirement/).
 
 Without a controller, the routing resources the operator creates never receive a load balancer address, and client traffic can't reach the head node. Workspace, job, and service creation then fails with a connectivity timeout instead of an error that names the missing controller. To catch a missing controller before you deploy a workload, run `anyscale cloud verify`. The command reports the controller as not found when your cluster doesn't have one.
 
